@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.pyo
+blocked.json
+listener_log.json
+.DS_Store

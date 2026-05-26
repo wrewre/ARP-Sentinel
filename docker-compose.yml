@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  switch:
+    build: .
+    container_name: simulated_switch
+    command: python switch_api.py
+    networks:
+      arp_net:
+        ipv4_address: 10.80.17.100
+
+  gateway:
+    build: .
+    container_name: simulated_gateway
+    command: tail -f /dev/null
+    networks:
+      arp_net:
+        ipv4_address: 10.80.17.135
+
+  defender:
+    build: .
+    container_name: defender
+    command: python defender.py -i eth0 -g 10.80.17.135 -s http://10.80.17.100:5000
+    depends_on:
+      - switch
+      - gateway
+    networks:
+      arp_net:
+        ipv4_address: 10.80.17.10
+
+  victim:
+    build: .
+    container_name: victim
+    # The victim script exits after 15s. To keep it running or restart it, uncomment restart:
+    # restart: always
+    command: python victim.py -i eth0 -g 10.80.17.135 -s http://10.80.17.100:5000
+    depends_on:
+      - switch
+      - gateway
+    networks:
+      arp_net:
+        ipv4_address: 10.80.17.20
+
+  attacker:
+    build: .
+    container_name: attacker
+    command: python attacker.py -i eth0 -g 10.80.17.135
+    depends_on:
+      - gateway
+    networks:
+      arp_net:
+        ipv4_address: 10.80.17.30
+
+networks:
+  arp_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.80.17.0/24
